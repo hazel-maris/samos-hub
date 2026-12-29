@@ -42,19 +42,47 @@
     window.top.location.reload();
   }
 
-  // Signed out, on Home: a quiet invite in the date panel.
+  // Signed out, on Home: a box in the bottom-right corner. It hides while
+  // another page is open over Home (like Settings, to sign in).
   function showHomeInvite() {
-    const panel = document.querySelector(".date-panel");
-    if (!panel || panel.querySelector(".samos-demo-home")) return;
-    const wrap = el("div", "samos-demo-home");
-    wrap.append(el("span", "", "Just visiting?"));
-    const button = el("button", "", "Try the demo");
+    if (document.querySelector(".samos-demo-corner")) return;
+    const box = el("aside", "samos-demo-corner");
+    box.setAttribute("aria-labelledby", "samos-demo-corner-title");
+    const title = el("h2", "", "Exploring SamOS Hub?");
+    title.id = "samos-demo-corner-title";
+    const text = el("p", "",
+      "It's a home dashboard built around a neurodivergent brain. Try the demo, filled with made-up data.");
+    const button = el("button", "samos-demo-corner-try", "Try the demo");
     button.type = "button";
     const status = el("p", "samos-demo-status");
     status.setAttribute("role", "status");
     button.addEventListener("click", () => signInToDemo(button, status));
-    wrap.append(button, status);
-    panel.append(wrap);
+    const signIn = el("p", "samos-demo-corner-signin");
+    const link = el("a", "", "Sign in under Settings");
+    link.href = "./html/settings.html";
+    link.addEventListener("click", event => {
+      const tab = document.querySelector('.journal-tab[data-page="settings"]');
+      if (tab) { event.preventDefault(); tab.click(); }
+    });
+    signIn.append("Have an account? ", link, ".");
+    box.append(title, text, button, status, signIn);
+    document.body.append(box);
+
+    // Watch only the page frame (nav.js creates it), so the box's own
+    // changes never trigger the watcher.
+    const watcher = new MutationObserver(sync);
+    let watched = null;
+    function sync() {
+      const frame = document.getElementById("samos-page-frame");
+      if (frame && frame !== watched) {
+        watched = frame;
+        watcher.observe(frame, { attributes: true, attributeFilter: ["hidden"] });
+      }
+      const covered = Boolean(frame && !frame.hidden);
+      if (box.hidden !== covered) box.hidden = covered;
+    }
+    new MutationObserver(sync).observe(document.body, { childList: true });
+    sync();
   }
 
   // Pages open in a frame over Home, so signing in or out on Settings

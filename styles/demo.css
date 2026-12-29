@@ -70,16 +70,31 @@
 /* Spotify's own script shows its Connect button again after load. */
 html.samos-demo #spotify-login { display: none !important; }
 
-/* Home, signed out: "Just visiting? Try the demo" inside the date panel */
-.samos-demo-home {
-  margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px;
-  font-family: "vt323", sans-serif; font-size: 1.35rem;
+/* Home, signed out: the demo box in the bottom-right corner */
+.samos-demo-corner {
+  position: fixed; right: 22px; bottom: 22px; z-index: 60000;
+  box-sizing: border-box; width: min(340px, calc(100vw - 32px));
+  padding: 16px 18px 14px;
+  font-family: "vt323", sans-serif; color: #3b2e1c;
+  background: #fff6c9; border: 3px solid var(--border, #755478);
+  box-shadow: 6px 6px 0 var(--shadow, #ad8cb1);
 }
-.samos-demo-home button {
-  font: inherit; font-size: 1.2rem; padding: 4px 14px; cursor: pointer;
-  color: var(--text); background: var(--button); border: 2px solid var(--border); box-shadow: 3px 3px 0 var(--shadow);
+.samos-demo-corner[hidden] { display: none; }
+.samos-demo-corner h2 { margin: 0 0 6px; font-size: 1.7rem; line-height: 1.1; }
+.samos-demo-corner p { margin: 0; font-size: 1.2rem; line-height: 1.25; }
+.samos-demo-corner-try {
+  display: block; width: 100%; margin: 12px 0 10px; padding: 8px 14px;
+  font: inherit; font-size: 1.5rem; cursor: pointer;
+  color: #fff; background: #6b4f8f; border: 3px solid #3d2c55; box-shadow: 3px 3px 0 #3d2c55;
 }
-.samos-demo-home button:hover { background: var(--button-hover); }
-.samos-demo-home button:disabled { opacity: .6; cursor: wait; }
-.samos-demo-home .samos-demo-status { flex-basis: 100%; margin: 0; font-size: 1rem; }
-.samos-demo-home .samos-demo-status:empty { display: none; }
+.samos-demo-corner-try:hover { background: #7d5fa5; }
+.samos-demo-corner-try:disabled { opacity: .65; cursor: wait; }
+.samos-demo-corner-try:focus-visible, .samos-demo-corner a:focus-visible { outline: 3px solid #3b2e1c; outline-offset: 2px; }
+.samos-demo-corner .samos-demo-status:empty { display: none; }
+.samos-demo-corner .samos-demo-status { margin-bottom: 8px; }
+.samos-demo-corner-signin { font-size: 1.1rem; opacity: .85; }
+.samos-demo-corner a { color: inherit; font-weight: bold; }
+@media (max-width: 600px) {
+  .samos-demo-corner { right: 12px; bottom: 12px; padding: 12px 14px; }
+  .samos-demo-corner h2 { font-size: 1.45rem; }
+}
