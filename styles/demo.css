@@ -1,0 +1,71 @@
+/* =========================================================
+   SAMOS HUB — Public demo notice
+   Floats above the display layout instead of moving it.
+   ========================================================= */
+
+.samos-demo-notice {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 60000; /* above the page frame (50000) */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  width: min(760px, calc(100% - 24px));
+  padding: 12px 16px;
+  font-family: "vt323", sans-serif;
+  font-size: 1.3rem;
+  line-height: 1.15;
+  color: #392b48;
+  background: #fff6c9;
+  border: 3px solid var(--border, #755478);
+  box-shadow: 6px 6px 0 var(--shadow, #ad8cb1);
+}
+
+.samos-demo-notice p { flex: 1 1 320px; margin: 0; }
+.samos-demo-notice .samos-demo-status:empty { display: none; }
+.samos-demo-notice .samos-demo-status { flex-basis: 100%; }
+
+.samos-demo-actions { display: flex; gap: 8px; }
+
+.samos-demo-notice button,
+.samos-demo-badge {
+  font: inherit;
+  color: #392b48;
+  background: var(--button, #b8d9e9);
+  border: 3px solid var(--border, #755478);
+  box-shadow: 3px 3px 0 var(--shadow, #ad8cb1);
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.samos-demo-notice button:hover,
+.samos-demo-badge:hover { background: var(--button-hover, #d1e9f5); }
+
+.samos-demo-notice button:focus-visible,
+.samos-demo-badge:focus-visible { outline: 3px solid #392b48; outline-offset: 2px; }
+
+.samos-demo-badge {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 60000;
+  font-family: "vt323", sans-serif;
+  font-size: 1.2rem;
+  background: #fff6c9;
+}
+
+.samos-demo-inline {
+  margin: 6px 0 10px;
+  padding: 6px 10px;
+  color: #392b48;
+  background: #fff6c9;
+  border: 2px dashed var(--border, #755478);
+}
+
+.samos-demo-settings { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+
+/* Spotify's own script shows its Connect button again after load. */
+html.samos-demo #spotify-login { display: none !important; }
