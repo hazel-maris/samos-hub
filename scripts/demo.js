@@ -41,20 +41,32 @@
     window.top.location.reload();
   }
 
-  // Signed out: invite visitors in.
-  function showInvite() {
-    const notice = el("aside", "samos-demo-notice");
-    notice.setAttribute("aria-label", "Demo");
-    const text = el("p");
-    text.append(el("strong", "", "Exploring SamOS Hub? "),
-      "It's a home dashboard built for a neurodivergent brain. Try the demo, filled with made-up data.");
+  // Signed out, on Home: a quiet invite in the date panel.
+  function showHomeInvite() {
+    const panel = document.querySelector(".date-panel");
+    if (!panel || panel.querySelector(".samos-demo-home")) return;
+    const wrap = el("div", "samos-demo-home");
+    wrap.append(el("span", "", "Just visiting?"));
     const button = el("button", "", "Try the demo");
     button.type = "button";
     const status = el("p", "samos-demo-status");
     status.setAttribute("role", "status");
     button.addEventListener("click", () => signInToDemo(button, status));
-    notice.append(text, button, status);
-    document.body.append(notice);
+    wrap.append(button, status);
+    panel.append(wrap);
+  }
+
+  // Pages open in a frame over Home, so signing in or out on Settings
+  // happens in another document. When the signed-in account changes,
+  // reload Home so every panel (books, schedule, this notice) catches up.
+  function accountIn(value) {
+    try { return JSON.parse(value)?.user?.id || null; } catch (_) { return null; }
+  }
+  function reloadOnAccountChange() {
+    window.addEventListener("storage", event => {
+      if (!event.key || !/^sb-.+-auth-token$/.test(event.key)) return;
+      if (accountIn(event.oldValue) !== accountIn(event.newValue)) window.location.reload();
+    });
   }
 
   // Signed in as demo: a warning that collapses into a small badge.
@@ -136,8 +148,9 @@
     if (isDemo) adjustSpotify();
 
     if (inFrame) return;
+    reloadOnAccountChange();
     if (isDemo) showDemoNotice();
-    else if (!session) showInvite();
+    else if (!session) showHomeInvite();
   }
 
   init().catch(error => console.error("Demo setup failed:", error));

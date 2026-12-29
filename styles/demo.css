@@ -69,3 +69,17 @@
 
 /* Spotify's own script shows its Connect button again after load. */
 html.samos-demo #spotify-login { display: none !important; }
+
+/* Home, signed out: "Just visiting? Try the demo" inside the date panel */
+.samos-demo-home {
+  margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px;
+  font-family: "vt323", sans-serif; font-size: 1.35rem;
+}
+.samos-demo-home button {
+  font: inherit; font-size: 1.2rem; padding: 4px 14px; cursor: pointer;
+  color: var(--text); background: var(--button); border: 2px solid var(--border); box-shadow: 3px 3px 0 var(--shadow);
+}
+.samos-demo-home button:hover { background: var(--button-hover); }
+.samos-demo-home button:disabled { opacity: .6; cursor: wait; }
+.samos-demo-home .samos-demo-status { flex-basis: 100%; margin: 0; font-size: 1rem; }
+.samos-demo-home .samos-demo-status:empty { display: none; }

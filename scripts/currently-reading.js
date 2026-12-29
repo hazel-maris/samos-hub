@@ -14,6 +14,7 @@
   let client = null;
   let userId = null;
   let loading = false;
+  let signedOut = false;
 
   function element(tag, className, text) {
     const el = document.createElement(tag);
@@ -104,7 +105,9 @@
 
     function render() {
       content.replaceChildren();
-      if (!books.length) content.append(element("p", "reading-empty", "Your bookshelf is empty. Add whatever you're reading."));
+      if (!books.length) content.append(element("p", "reading-empty", signedOut
+        ? "Sign in to see your bookshelf."
+        : "Your bookshelf is empty. Add whatever you're reading."));
       for (const book of books) {
         const card = element("article", "reading-book");
         const cover = element("div", "reading-cover");
@@ -144,6 +147,7 @@
     async function refresh() {
       if (loading) return;
       loading = true;
+      signedOut = false;
       try {
         await getAuthorizedClient();
         const { data, error } = await client.from(TABLE)
@@ -153,7 +157,15 @@
         if (error) throw error;
         books = data || [];
         showError("");
-      } catch (e) { showError(e.message || "Could not load books."); }
+      } catch (e) {
+        // Signed out: a friendly note instead of the raw auth error.
+        if (e?.name === "AuthSessionMissingError" || !userId) {
+          userId = null;
+          books = [];
+          showError("");
+          signedOut = true;
+        } else showError(e.message || "Could not load books.");
+      }
       finally { loading = false; render(); }
     }
 
