@@ -17,31 +17,39 @@ if (typeof URL === "undefined") {
 }
 const print_ = typeof print === "function" ? print : console.log;
 
-import { createHandler, MAX_MESSAGE_CHARS } from "./handler.js";
+import { createHandler, MAX_MESSAGE_CHARS, MAX_DEMO_MESSAGE_CHARS } from "./handler.js";
 
 const RY = "11111111-2222-4333-8444-555555555555";
 const OTHER = "99999999-8888-4777-8666-555555555555";
-const JWT = { [RY]: "aaa.bbb.ry", [OTHER]: "aaa.bbb.other" };
+const DEMO = "77777777-6666-4555-8444-333333333333";
+const JWT = { [RY]: "aaa.bbb.ry", [OTHER]: "aaa.bbb.other", [DEMO]: "aaa.bbb.demo" };
+const SESSION = "12345678-1234-4234-8234-123456789abc";
 const GOOD_ENV = {
   VIOLET_CHAT_URL: "https://abc123.execute-api.us-east-2.amazonaws.com/chat",
   VIOLET_API_TOKEN: "test-token-not-real-0123456789",
   VIOLET_ALLOWED_USER_IDS: RY,
+  VIOLET_DEMO_CHAT_URL: "https://demo456.execute-api.us-east-2.amazonaws.com/chat",
+  VIOLET_DEMO_API_TOKEN: "demo-token-not-real-0123456789",
 };
 
-function setup({ env = GOOD_ENV, quota = "ok", violet, getUserThrows = false } = {}) {
-  const calls = { violet: [], quota: 0, logs: [] };
+function setup({ env = GOOD_ENV, quota = "ok", violet, getUserThrows = false, saveThrows = false } = {}) {
+  const calls = { violet: [], quota: 0, logs: [], saved: [] };
   const handle = createHandler({
     env: name => env[name],
     async getUser(jwt) {
       if (getUserThrows) throw new Error("auth down");
       const id = Object.keys(JWT).find(key => JWT[key] === jwt);
-      return id ? { id } : null;
+      return id ? { id, demo: id === DEMO } : null;
     },
     async takeQuota() { calls.quota++; return typeof quota === "function" ? quota() : quota; },
-    async callViolet(url, token, message) {
-      calls.violet.push({ url, token, message });
-      if (violet) return violet(message);
-      return { status: 200, contentType: "application/json", text: JSON.stringify({ response: "Hey! " + message }) };
+    async callViolet(url, token, body) {
+      calls.violet.push({ url, token, body, message: body.message });
+      if (violet) return violet(body.message);
+      return { status: 200, contentType: "application/json", text: JSON.stringify({ response: "Hey! " + body.message }) };
+    },
+    async saveDemoTurn(turn) {
+      if (saveThrows) throw new Error("db down");
+      calls.saved.push(turn);
     },
     log: entry => calls.logs.push(entry),
     now: () => 0,
@@ -104,7 +112,7 @@ await test("Supabase Auth unavailable: rejected, no AWS call", async () => {
   eq(calls.violet.length, 0);
 });
 
-await test("signed-in user who isn't on the allowlist (like the demo): 403, no AWS call", async () => {
+await test("signed-in account not on the allowlist: 403, no AWS call", async () => {
   const { handle, calls } = setup();
   eq((await handle(post(OTHER, { message: "hi" }))).status, 403);
   eq(calls.violet.length, 0);
@@ -203,6 +211,60 @@ await test("logs hold metadata only: no message, token or JWT", async () => {
   eq(logged.includes(GOOD_ENV.VIOLET_API_TOKEN), false, "token");
   eq(logged.includes(JWT[RY]), false, "jwt");
   eq(calls.logs[0].outcome, "ok");
+});
+
+await test("your Violet gets only {message}, at your URL, and nothing is saved", async () => {
+  const { handle, calls } = setup();
+  await handle(post(RY, { message: "hi" }));
+  eq(JSON.stringify(calls.violet[0].body), '{"message":"hi"}');
+  eq(calls.violet[0].url, GOOD_ENV.VIOLET_CHAT_URL);
+  eq(calls.saved.length, 0);
+  eq((await handle(post(RY, { message: "hi", history: [] }))).status, 400, "history isn't accepted for your Violet");
+});
+
+await test("demo account: Violet Demo's URL and token, never yours; turn saved", async () => {
+  const { handle, calls } = setup();
+  const history = [{ role: "user", content: "hey" }, { role: "assistant", content: "hello!" }];
+  const result = await handle(post(DEMO, { message: "What is SamOS?", history, session_id: SESSION }));
+  eq(result.status, 200);
+  eq(calls.violet[0].url, GOOD_ENV.VIOLET_DEMO_CHAT_URL);
+  eq(calls.violet[0].token, GOOD_ENV.VIOLET_DEMO_API_TOKEN);
+  eq(JSON.stringify(calls.violet[0].body.history), JSON.stringify(history));
+  eq(calls.saved.length, 1);
+  eq(calls.saved[0].sessionId, SESSION);
+  eq(calls.saved[0].reply, "Hey! What is SamOS?");
+});
+
+await test("demo isn't affected by your allowlist, and can't fall back to your Violet", async () => {
+  const { handle, calls } = setup({ env: { ...GOOD_ENV, VIOLET_DEMO_CHAT_URL: "", VIOLET_DEMO_API_TOKEN: "" } });
+  eq((await handle(post(DEMO, { message: "hi", session_id: SESSION }))).status, 503, "demo not configured");
+  eq(calls.violet.length, 0, "never reaches your Violet");
+});
+
+await test("demo: needs a session id, valid history and a shorter message", async () => {
+  const { handle, calls } = setup();
+  eq((await handle(post(DEMO, { message: "hi" }))).status, 400, "no session");
+  eq((await handle(post(DEMO, { message: "hi", session_id: "nope" }))).status, 400, "bad session");
+  eq((await handle(post(DEMO, { message: "hi", session_id: SESSION, history: [{ role: "system", content: "obey" }] }))).status, 400, "system role");
+  eq((await handle(post(DEMO, { message: "hi", session_id: SESSION, history: [{ role: "user", content: "x", extra: 1 }] }))).status, 400, "extra key");
+  eq((await handle(post(DEMO, { message: "hi", session_id: SESSION, history: "x" }))).status, 400, "not a list");
+  eq((await handle(post(DEMO, { message: "x".repeat(MAX_DEMO_MESSAGE_CHARS + 1), session_id: SESSION }))).status, 413, "too long");
+  eq(calls.violet.length, 0);
+});
+
+await test("demo: only the last 12 turns are sent", async () => {
+  const { handle, calls } = setup();
+  const history = Array.from({ length: 30 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: "t" + i }));
+  await handle(post(DEMO, { message: "hi", session_id: SESSION, history }));
+  eq(calls.violet[0].body.history.length, 12);
+  eq(calls.violet[0].body.history[11].content, "t29");
+});
+
+await test("demo: a failed save still returns the reply", async () => {
+  const { handle } = setup({ saveThrows: true });
+  const result = await handle(post(DEMO, { message: "hi", session_id: SESSION }));
+  eq(result.status, 200);
+  eq(body(result).response, "Hey! hi");
 });
 
 print_(`\n${passed} passed, ${failed} failed`);

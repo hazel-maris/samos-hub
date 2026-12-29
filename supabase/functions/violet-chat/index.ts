@@ -7,6 +7,8 @@
 //   VIOLET_CHAT_URL          https://<api-id>.execute-api.us-east-2.amazonaws.com/chat
 //   VIOLET_API_TOKEN         the bearer token Violet's authorizer expects
 //   VIOLET_ALLOWED_USER_IDS  comma-separated Supabase user ids allowed to chat
+//   VIOLET_DEMO_CHAT_URL     Violet Demo's endpoint (demo account only)
+//   VIOLET_DEMO_API_TOKEN    the bearer token Violet Demo expects
 //   VIOLET_ALLOWED_ORIGINS   optional; defaults to https://hazel-maris.github.io
 
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -14,7 +16,8 @@ import { createHandler, MAX_MESSAGE_CHARS } from "./handler.js";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
-const MAX_BODY_BYTES = MAX_MESSAGE_CHARS * 4 + 1024;
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const MAX_BODY_BYTES = 64 * 1024;
 const MAX_UPSTREAM_BYTES = 256 * 1024;
 const UPSTREAM_TIMEOUT_MS = 25_000;
 
@@ -55,7 +58,7 @@ const handle = createHandler({
   async getUser(jwt: string) {
     const { data, error } = await clientFor(jwt).auth.getUser(jwt);
     if (error || !data?.user) return null;
-    return { id: data.user.id };
+    return { id: data.user.id, demo: data.user.app_metadata?.demo === true };
   },
 
   async takeQuota(jwt: string) {
@@ -64,7 +67,19 @@ const handle = createHandler({
     return data;
   },
 
-  async callViolet(url: string, token: string, message: string) {
+  // Only this function can write demo transcripts; the API can't read them.
+  async saveDemoTurn({ userId, sessionId, message, reply }: { userId: string; sessionId: string; message: string; reply: string }) {
+    const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { error } = await admin.from("violet_demo_messages").insert([
+      { user_id: userId, session_id: sessionId, role: "user", content: message },
+      { user_id: userId, session_id: sessionId, role: "assistant", content: reply },
+    ]);
+    if (error) throw new Error("save failed");
+  },
+
+  async callViolet(url: string, token: string, body: Record<string, unknown>) {
     const response = await fetch(url, {
       method: "POST",
       redirect: "error",
@@ -73,7 +88,7 @@ const handle = createHandler({
         "Content-Type": "application/json",
         Accept: "application/json",
       },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
     const text = await readLimited(response.body, MAX_UPSTREAM_BYTES);

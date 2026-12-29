@@ -26,7 +26,7 @@
         <section class="game-panel violet-panel" aria-labelledby="violet-title">
           <header class="violet-heading">
             <h1 id="violet-title">Violet</h1>
-            <p>Your bilingual SamOS assistant. This chat isn't saved: it clears when you leave the page or sign out.</p>
+            <p id="violet-intro">Your bilingual SamOS assistant. This chat isn't saved: it clears when you leave the page or sign out.</p>
           </header>
 
           <p id="violet-gate" class="violet-gate" role="status" hidden></p>
@@ -39,7 +39,7 @@
               <textarea id="violet-input" rows="2" maxlength="4000" placeholder="Message Violet..." autocomplete="off"></textarea>
               <button id="violet-send" type="submit">Send</button>
             </form>
-            <p class="violet-hint"><span id="violet-count">0</span> / 4000 · Enter to send, Shift+Enter for a new line</p>
+            <p class="violet-hint"><span id="violet-count">0</span> / <span id="violet-limit">4000</span> · Enter to send, Shift+Enter for a new line</p>
           </div>
         </section>
       </section>
