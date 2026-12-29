@@ -14,6 +14,7 @@
 
   // Other pages open in a frame on top of Home. Home shows the notice.
   const inFrame = window.parent !== window;
+  const onVioletPage = window.location.pathname.endsWith("/violet.html");
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -87,11 +88,19 @@
     badge.type = "button";
     badge.setAttribute("aria-label", "Demo: show notice");
 
-    function setCollapsed(collapsed) {
+    function setCollapsed(collapsed, remember = true) {
       notice.hidden = collapsed;
       badge.hidden = !collapsed;
-      sessionStorage.setItem(COLLAPSED_KEY, String(collapsed));
+      if (remember) sessionStorage.setItem(COLLAPSED_KEY, String(collapsed));
     }
+    // The Violet page shows its own "don't share personal information"
+    // note, so the notice folds into the badge there instead of covering
+    // the message box (without changing what "Got it" remembers).
+    window.addEventListener("message", event => {
+      if (event.origin === window.location.origin && event.data?.type === "samos-demo-fold") {
+        setCollapsed(true, false);
+      }
+    });
     hide.addEventListener("click", () => { setCollapsed(true); badge.focus(); });
     badge.addEventListener("click", () => { setCollapsed(false); hide.focus(); });
     signOut.addEventListener("click", async () => {
@@ -102,6 +111,7 @@
 
     document.body.append(notice, badge);
     setCollapsed(sessionStorage.getItem(COLLAPSED_KEY) === "true");
+    if (onVioletPage) setCollapsed(true, false);
   }
 
   // Settings: a "Try the demo" button under the sign-in form, and Watch
@@ -147,7 +157,12 @@
     adjustSettings(isDemo, Boolean(session));
     if (isDemo) adjustSpotify();
 
-    if (inFrame) return;
+    if (inFrame) {
+      if (isDemo && onVioletPage) {
+        window.parent.postMessage({ type: "samos-demo-fold" }, window.location.origin);
+      }
+      return;
+    }
     reloadOnAccountChange();
     if (isDemo) showDemoNotice();
     else if (!session) showHomeInvite();

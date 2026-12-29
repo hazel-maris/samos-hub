@@ -23,6 +23,7 @@
 .violet-log:empty::before {
   content: "Say hi, ask about your day, or practice some Spanish."; opacity: .6; margin: auto; text-align: center;
 }
+.violet-log.is-demo:empty::before { content: "Ask what SamOS does, how it's built, or say hola."; }
 .violet-message { max-width: 82%; padding: 9px 12px; border-radius: 12px; border: 1px solid transparent; }
 .violet-user { align-self: flex-end; background: #e9e1cf; border-color: #c7b99d; }
 .violet-assistant { align-self: flex-start; background: #efe5fb; border-color: #c9b2e6; }

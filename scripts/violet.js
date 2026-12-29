@@ -126,6 +126,7 @@
 
   function setMode(demo) {
     isDemo = demo;
+    log.classList.toggle("is-demo", demo);
     const limit = demo ? MAX_DEMO_CHARS : MAX_CHARS;
     input.maxLength = limit;
     $("violet-limit").textContent = String(limit);
