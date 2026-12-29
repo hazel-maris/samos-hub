@@ -1,0 +1,60 @@
+/* SamOS Hub — Violet chat. Day colors here; night colors at the bottom. */
+.violet-journal { display: flex; min-height: 0; }
+.violet-panel {
+  box-sizing: border-box; width: 100%; max-width: 860px; margin: 0 auto;
+  padding: clamp(14px, 3vw, 28px); display: flex; flex-direction: column; min-height: 0;
+}
+.violet-panel * { box-sizing: border-box; }
+.violet-heading h1 { margin: 0 0 6px; font-size: clamp(1.5rem, 4vw, 2rem); color: #5b3a86; }
+.violet-heading p { margin: 0 0 14px; opacity: .75; font-size: .9rem; }
+
+.violet-gate {
+  margin: 8px 0; padding: 16px 18px; border: 1px dashed #a58bc8; border-radius: 10px;
+  background: rgba(241, 232, 252, .6); line-height: 1.5;
+}
+.violet-gate[hidden], .violet-chat[hidden] { display: none !important; }
+
+.violet-chat { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.violet-log {
+  list-style: none; margin: 0; padding: 12px; flex: 1; min-height: 220px; overflow-y: auto;
+  border: 1px solid #c7b99d; border-radius: 10px; background: rgba(255, 253, 246, .55);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.violet-log:empty::before {
+  content: "Say hi, ask about your day, or practice some Spanish."; opacity: .6; margin: auto; text-align: center;
+}
+.violet-message { max-width: 82%; padding: 9px 12px; border-radius: 12px; border: 1px solid transparent; }
+.violet-user { align-self: flex-end; background: #e9e1cf; border-color: #c7b99d; }
+.violet-assistant { align-self: flex-start; background: #efe5fb; border-color: #c9b2e6; }
+.violet-error { align-self: center; max-width: 95%; background: #fbe9e6; border-color: #e0a99f; color: #7c2b22; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.violet-who { display: block; font-size: .75rem; font-weight: 700; opacity: .65; margin-bottom: 2px; }
+.violet-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.violet-thinking .violet-text { opacity: .6; font-style: italic; }
+
+.violet-form { display: flex; gap: 10px; margin-top: 12px; align-items: stretch; }
+.violet-form textarea {
+  flex: 1; min-height: 48px; max-height: 160px; resize: vertical; padding: 10px 12px;
+  border: 1px solid #9c8c73; border-radius: 8px; background: #fffdf6; color: #302719; font: inherit; font-size: 16px;
+}
+.violet-panel button {
+  min-height: 42px; border-radius: 8px; border: 1px solid #7a5aa6; padding: 8px 16px;
+  font: inherit; font-weight: 700; cursor: pointer; background: #7a5aa6; color: #fff; touch-action: manipulation;
+}
+.violet-panel button:disabled { opacity: .55; cursor: wait; }
+.violet-error button { min-height: 34px; padding: 5px 12px; background: #fff; color: #7c2b22; border-color: #c98b81; }
+.violet-hint { margin: 6px 2px 0; font-size: .78rem; opacity: .6; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 600px) {
+  .violet-message { max-width: 92%; }
+  .violet-hint { display: none; }
+}
+
+html[data-samos-theme="night"] .violet-heading h1 { color: #d9c6f5; }
+html[data-samos-theme="night"] .violet-gate { background: var(--night-field); border-color: var(--night-pink); }
+html[data-samos-theme="night"] .violet-log { background: var(--night-field); border-color: var(--night-line); }
+html[data-samos-theme="night"] .violet-user { background: var(--night-panel); border-color: var(--night-line); }
+html[data-samos-theme="night"] .violet-assistant { background: #4a3f6b; border-color: var(--night-pink); }
+html[data-samos-theme="night"] .violet-error { background: #5a3340; border-color: #b9707c; color: #ffdbe0; }
+html[data-samos-theme="night"] .violet-form textarea { background: var(--night-field); color: var(--text); border-color: var(--border); }
+html[data-samos-theme="night"] .violet-panel button { background: var(--night-pink); border-color: var(--night-pink); }

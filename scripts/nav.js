@@ -52,6 +52,8 @@ function setActiveNavTab() {
     currentPage = "kitchen";
   } else if (path.includes("quotes.html")) {
     currentPage = "quotes";
+  } else if (path.includes("violet.html")) {
+    currentPage = "violet";
   }
 
   document.querySelectorAll(".journal-tab").forEach(tab => {
