@@ -17,22 +17,32 @@
   const listTitle = $("grocery-list-title");
   const viewDescription = $("grocery-view-description");
   const count = $("grocery-count");
-  const categories = ["Shelf-stable", "Refrigerator", "Freezer", "Fresh produce", "Cooking basics", "Seasonings"];
+  const lifeTab = defaultTab.cloneNode(false);
+  lifeTab.id = "grocery-view-life";
+  lifeTab.textContent = "Quality of Life";
+  defaultTab.after(lifeTab);
+  const lifeTable = "quality_of_life_items";
+  const timing = ["Soon", "Later", "Someday"];
+  const isLife = () => currentView === "life";
+  let purchases = [];
+  let purchaseError = null;
+  const groceryCategories = ["Shelf-stable", "Refrigerator", "Freezer", "Fresh produce", "Cooking basics", "Seasonings"];
 
+  let categories = groceryCategories;
   let currentView = "shopping";
   let defaults = [];
   let shopping = [];
   let userId = null;
   let busy = false;
   let editingId = null;
-  const collapsedByView = { shopping: new Set(), default: new Set() };
+  const collapsedByView = { life: new Set(), shopping: new Set(), default: new Set() };
   const collapsed = () => collapsedByView[currentView];
 
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const parseStores = value => [...new Map(String(value || "").split(",").map(s => s.trim()).filter(Boolean).map(s => [s.toLocaleLowerCase(), s])).values()];
   const sameName = (a, b) => String(a || "").trim().toLocaleLowerCase() === String(b || "").trim().toLocaleLowerCase();
-  const currentItems = () => currentView === "shopping" ? shopping : defaults;
-  const currentTable = () => currentView === "shopping" ? "grocery_items" : "grocery_defaults";
+  const currentItems = () => isLife() ? purchases : currentView === "shopping" ? shopping : defaults;
+  const currentTable = () => isLife() ? lifeTable : currentView === "shopping" ? "grocery_items" : "grocery_defaults";
   const shoppingMatches = name => shopping.filter(row => sameName(row.name, name));
 
   function setMessage(text = "", isError = false) {
@@ -59,11 +69,13 @@
     const isShopping = currentView === "shopping";
     const items = currentItems();
     shoppingTab.classList.toggle("active", isShopping);
-    defaultTab.classList.toggle("active", !isShopping);
+    defaultTab.classList.toggle("active", currentView === "default");
+    lifeTab.classList.toggle("active", isLife());
+    lifeTab.setAttribute("aria-pressed", String(isLife()));
     shoppingTab.setAttribute("aria-pressed", String(isShopping));
-    defaultTab.setAttribute("aria-pressed", String(!isShopping));
-    listTitle.textContent = isShopping ? "Shopping List" : "Default List";
-    viewDescription.textContent = isShopping
+    defaultTab.setAttribute("aria-pressed", String(currentView === "default"));
+    listTitle.textContent = isLife() ? "Quality of Life" : isShopping ? "Shopping List" : "Default List";
+    viewDescription.textContent = isLife() ? "Plan purchases for soon or someday. Check off bought items here to keep them separate from groceries." : isShopping
       ? "Only what you need to buy right now. Uncheck to remove an item."
       : "Everything you normally buy. Check an item to add it to your shopping list.";
 
@@ -79,7 +91,7 @@
     if (!filtered.length) {
       const empty = document.createElement("p");
       empty.className = "grocery-empty";
-      empty.textContent = !items.length
+      empty.textContent = isLife() && purchaseError ? "Could not load purchases. Refresh to try again." : isLife() && !items.length ? "Add a purchase with + Add item." : !items.length
         ? (isShopping ? "Nothing on your shopping list yet." : "No default groceries yet. Tap + Add item to start.")
         : (isShopping ? "Nothing to buy in this view." : "No items match these filters.");
       list.append(empty);
@@ -105,20 +117,20 @@
       if (collapsedNow) { list.append(section); continue; }
 
       for (const item of inCategory) {
-        const selected = isShopping || shoppingMatches(item.name).length > 0;
+        const selected = isLife() ? item.purchased : isShopping || shoppingMatches(item.name).length > 0;
         const row = document.createElement("div");
-        row.className = "grocery-item" + (selected ? "" : " is-not-needed") + (editingId === item.id ? " is-editing" : "");
+        row.className = "grocery-item" + ((isLife() ? !selected : selected) ? "" : " is-not-needed") + (editingId === item.id ? " is-editing" : "");
         if (editingId === item.id) {
           row.innerHTML = `<form class="grocery-form grocery-edit-form" data-edit-id="${escapeHtml(item.id)}">
             <label>Item name<input type="text" name="name" required maxlength="100" value="${escapeHtml(item.name)}"></label>
-            <label>Storage<select name="storage">${categories.map(x => `<option value="${escapeHtml(x)}" ${x === item.storage ? "selected" : ""}>${escapeHtml(x)}</option>`).join("")}</select></label>
+            <label>${isLife() ? "When" : "Storage"}<select name="storage">${categories.map(x => `<option value="${escapeHtml(x)}" ${x === item.storage ? "selected" : ""}>${escapeHtml(x)}</option>`).join("")}</select></label>
             <label>Stores (optional, comma-separated)<input type="text" name="stores" maxlength="200" value="${escapeHtml((item.stores || []).join(", "))}"></label>
             <div class="grocery-form-actions"><button class="grocery-primary" type="submit">Save</button><button type="button" data-cancel-edit>Cancel</button></div>
           </form>`;
         } else {
-          row.innerHTML = `<input type="checkbox" data-toggle-id="${escapeHtml(item.id)}" aria-label="${isShopping ? "Remove from shopping list" : "Add to shopping list"}: ${escapeHtml(item.name)}" ${selected ? "checked" : ""}>
+          row.innerHTML = `<input type="checkbox" data-toggle-id="${escapeHtml(item.id)}" aria-label="${isLife() ? "Purchased" : isShopping ? "Remove from shopping list" : "Add to shopping list"}: ${escapeHtml(item.name)}" ${selected ? "checked" : ""}>
             <div class="grocery-item-info"><div class="grocery-item-name">${escapeHtml(item.name)}</div>
-            <div class="grocery-item-details">${(item.stores || []).length ? escapeHtml(item.stores.join(" · ")) : "Any store / not tagged"}</div></div>
+            <div class="grocery-item-details">${isLife() && selected ? "Purchased · " : ""}${(item.stores || []).length ? escapeHtml(item.stores.join(" · ")) : "Any store / not tagged"}</div></div>
             <div class="grocery-item-actions"><button type="button" data-edit-id="${escapeHtml(item.id)}" aria-label="Edit ${escapeHtml(item.name)}">Edit</button><button type="button" data-delete-id="${escapeHtml(item.id)}" aria-label="Delete ${escapeHtml(item.name)}">Delete</button></div>`;
         }
         section.append(row);
@@ -139,18 +151,22 @@
       if (authError) throw authError;
       userId = authData?.user?.id || null;
       if (!userId) {
+        purchases = [];
         defaults = [];
         shopping = [];
         render();
         setMessage("Sign in from Settings to use your grocery list.", true);
         return false;
       }
-      const [defaultResult, shoppingResult] = await Promise.all([
+      const [defaultResult, shoppingResult, lifeResult] = await Promise.all([
         client().from("grocery_defaults").select("id,name,storage,stores").order("name"),
-        client().from("grocery_items").select("id,name,storage,stores,needed").eq("needed", true).order("name")
+        client().from("grocery_items").select("id,name,storage,stores,needed").eq("needed", true).order("name"),
+        client().from(lifeTable).select("id,name,storage:timing,stores,purchased").eq("user_id", userId).order("name")
       ]);
       if (defaultResult.error) throw defaultResult.error;
       if (shoppingResult.error) throw shoppingResult.error;
+      purchaseError = lifeResult.error;
+      purchases = lifeResult.data || [];
       defaults = defaultResult.data || [];
       shopping = shoppingResult.data || [];
       render();
@@ -189,7 +205,7 @@
     const data = new FormData(form);
     return {
       name: String(data.get("name") || "").trim(),
-      storage: String(data.get("storage") || "Shelf-stable"),
+      [isLife() ? "timing" : "storage"]: String(data.get("storage") || categories[0]),
       stores: parseStores(data.get("stores"))
     };
   }
@@ -239,19 +255,35 @@
     if (!item.name) { setMessage("Enter an item name.", true); return; }
     const succeeded = await mutate(async () => {
       if (currentView === "shopping") return addToShopping(item);
-      return client().from("grocery_defaults").insert({ ...item, user_id: userId });
+      return client().from(currentTable()).insert({ ...item, user_id: userId });
     }, "Item added.");
     if (succeeded) { addForm.reset(); setAddOpen(false); }
   });
 
   function switchView(view) {
+    if (busy || currentView === view) return;
+    if (isLife() !== (view === "life")) {
+      addForm.reset();
+      const life = view === "life";
+      categories = life ? timing : groceryCategories;
+      const select = addForm.elements.storage;
+      select.parentElement.firstChild.textContent = life ? "When " : "Storage category ";
+      storageFilter.parentElement.firstChild.textContent = life ? "When " : "Storage ";
+      select.replaceChildren(...categories.map(x => new Option(x, x)));
+      storageFilter.replaceChildren(new Option(life ? "Any time" : "All storage", ""), ...categories.map(x => new Option(x, x)));
+      $("grocery-new-name").placeholder = life ? "e.g. Glass measuring cup" : "e.g. Crackers";
+      addForm.querySelector(".grocery-inline-check").hidden = life;
+      addForm.querySelector(".grocery-help").textContent = life ? "Separate multiple stores with commas." : "Separate multiple stores with commas. No brands or quantities needed.";
+    }
     currentView = view;
+    setMessage();
     editingId = null;
     // A form left open should not accidentally add to the other tab.
     setAddOpen(false);
     storeFilter.value = "";
     render();
   }
+  lifeTab.addEventListener("click", () => switchView("life"));
   shoppingTab.addEventListener("click", () => switchView("shopping"));
   defaultTab.addEventListener("click", () => switchView("default"));
   for (const el of [storeFilter, storageFilter]) el.addEventListener("change", render);
@@ -261,6 +293,11 @@
     if (!checkbox || busy) return;
     const item = currentItems().find(x => x.id === checkbox.dataset.toggleId);
     if (!item) return;
+    if (isLife()) {
+      const purchased = checkbox.checked;
+      return mutate(() => client().from(lifeTable).update({ purchased })
+        .eq("id", item.id).eq("user_id", userId), purchased ? "Marked as purchased." : "Back on your list.");
+    }
     const inShopping = currentView === "shopping";
     // Default: checked=add, unchecked=remove. Shopping: unchecked=remove.
     mutate(() => (inShopping || !checkbox.checked)
@@ -296,7 +333,7 @@
       const item = currentItems().find(x => x.id === deleteButton.dataset.deleteId);
       if (!item) return;
       const defaultView = currentView === "default";
-      const prompt = defaultView
+      const prompt = isLife() ? `Remove "${item.name}" from Quality of Life?` : defaultView
         ? `Delete "${item.name}" from your permanent default list? (Any shopping-list copy will remain.)`
         : `Remove "${item.name}" from your shopping list?`;
       if (!window.confirm(prompt)) return;
